@@ -1,0 +1,78 @@
+# The module is a copy of the VS Code grammar, a set of templates that must
+# compile and Java that turns the compiler's stderr into annotations, so its
+# check runs against the two trees it depends on: the engine (the real compiler)
+# and oskel-vscode (the grammar and the snippet set it must match byte for
+# byte).
+#
+# The nightly run is the point of the `schedule`: it re-checks the module
+# against the engine's `main`, so a keyword or a builtin added there without a
+# grammar entry here turns red the next morning instead of waiting for someone
+# to open a pull request in this repository.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    name: NetBeans module (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Check out the engine and the VS Code extension
+      # The grammar is compared byte for byte with oskel-vscode, and every
+      # template and the self test compile with the engine's own compiler, so
+      # both trees are inputs of the check rather than copies kept here.
+      uses: actions/checkout@v4
+      with:
+        repository: oskel-lang/Oskel
+        ref: main
+        path: engine
+
+    - uses: actions/checkout@v4
+      with:
+        repository: oskel-lang/oskel-vscode
+        ref: main
+        path: vscode
+
+    - name: Set up JDK
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - name: Install NetBeans
+      uses: ./.github/actions/install-netbeans
+
+    - name: Install ant
+      # The module build is an `ant netbeans nbm`; the JDK above supplies javac
+      # and `actions/setup-java` exports JAVA_HOME, which ant reads.
+      run: sudo apt-get update && sudo apt-get install -y ant ninja-build
+
+    - name: Build the compiler
+      # `oskel -c` is what every template and the self test are checked against,
+      # and `oskelp` is what the self test's project cases run, so both are
+      # built. `oskelc` is the compiler `oskel build` forwards to.
+      run: |
+        cmake -S engine -B engine/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        cmake --build engine/build --parallel --target oskel oskelc oskelp
+
+    - name: Build the module and run its checks
+      # Absolute paths: the self test runs the compiler from a temporary
+      # directory, where a relative one would not resolve.
+      run: |
+        cmake -DROOT="$PWD" -DVSCODE="$PWD/vscode" -DOSKEL="$PWD/engine/build/oskel" \
+              -P tests/check_netbeans_module.cmake

@@ -1,0 +1,55 @@
+# Publishes `org-netbeans-modules-oskel.nbm` when a `v*` tag is pushed. The
+# module versions itself here, not with the engine: an editor release does not
+# wait for a language release.
+#
+# The file is unsigned on purpose (a release has no signing key), so NetBeans
+# asks for confirmation on install. That prompt is the documented path.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  nbm:
+    name: NetBeans module package
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up JDK
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - name: Install NetBeans
+      uses: ./.github/actions/install-netbeans
+
+    - name: Install ant
+      run: sudo apt-get update && sudo apt-get install -y ant
+
+    - name: Build the module
+      # `netbeans` builds the cluster and `nbm` the installable package, which is
+      # what a user downloads; a module can build and still pack a package the
+      # IDE refuses, so both targets run.
+      run: ant clean netbeans nbm
+
+    - name: Upload the .nbm
+      uses: actions/upload-artifact@v4
+      with:
+        name: oskel-netbeans-module
+        path: build/org-netbeans-modules-oskel.nbm
+        if-no-files-found: error
+        retention-days: 30
+
+    - name: Attach it to the release
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: softprops/action-gh-release@v2
+      with:
+        files: build/org-netbeans-modules-oskel.nbm

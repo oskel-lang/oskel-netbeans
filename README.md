@@ -1,6 +1,7 @@
 # Oskel for NetBeans
 
-Language support for the [Oskel](../..) programming language (`.oskl`) in Apache
+Language support for the [Oskel](https://github.com/oskel-lang/Oskel)
+programming language (`.oskl`) in Apache
 NetBeans: the same syntax highlighting the VS Code extension has, plus the
 editor behaviour the language needs (indentation, auto-closing pairs, code
 templates, formatting), the compiler's diagnostics as you save, and completion,
@@ -209,7 +210,7 @@ from the IDE: *Tools -> Plugins -> Downloaded -> Add Plugins*, pick the file and
 finish the wizard. The package is unsigned, so NetBeans asks for confirmation
 before installing it; that prompt is expected.
 
-Open `editors/netbeans` in NetBeans as a **NetBeans Module** project, or run the
+Open this folder in NetBeans as a **NetBeans Module** project, or run the
 built cluster without touching the installation:
 
 ```sh
@@ -222,18 +223,27 @@ so a change is one `ant netbeans` away from being live. A headless check of the
 whole build is `netbeans --nogui` plus the module list in
 `<userdir>/var/log/messages.log`.
 
-CI compiles the module on every pull request: the `netbeans` job in
-`cmake-multi-platform.yml` downloads Apache NetBeans, sets `NETBEANS_HOME` and
-runs `netbeans_module`, so `ant netbeans` and the generated layer are checked
-on each change instead of only on a machine with the IDE installed. Locally the
-same command works with `NETBEANS_HOME` pointing at the unpacked platform.
+CI compiles the module on every pull request and once a night: the workflow
+checks out the engine and the VS Code extension, builds `oskel` and `oskelp`,
+downloads Apache NetBeans, sets `NETBEANS_HOME` and runs the module check, so
+`ant netbeans` and the generated layer are verified on each change instead of
+only on a machine with the IDE installed. Locally the same command works with
+`NETBEANS_HOME` pointing at the unpacked platform.
 
 ## How it is kept in step with the language
 
-`tests/check_netbeans_module.cmake` (CTest `netbeans_module`) runs on every
-platform and fails when the module drifts:
+`tests/check_netbeans_module.cmake` runs on every platform and fails when the
+module drifts. It needs an engine checkout and a VS Code checkout:
 
-- the grammar is **byte for byte** `editors/vscode/syntaxes/oskel.tmLanguage.json`;
+```sh
+cmake -DROOT=. -DVSCODE=./oskel-vscode -DOSKEL=./engine/build/oskel \
+      -P tests/check_netbeans_module.cmake
+```
+
+What it checks:
+
+- the grammar is **byte for byte** `syntaxes/oskel.tmLanguage.json` in
+  [oskel-vscode](https://github.com/oskel-lang/oskel-vscode);
   when the language grows a word, edit that file and copy it here — there is one
   grammar, not two;
 - the grammar's `scopeName`/`fileTypes`, the `MIME_TYPE` constant in
@@ -318,7 +328,7 @@ NETBEANS_HOME=/path/to/netbeans cmake -DROOT=. -DOSKEL=build/oskel \
   inserts a plain string and the user adds the interpolation.
 - **No harness unit tests.** A binary NetBeans distribution does not ship the
   `nbjunit` module the harness needs, so the unit-level coverage lives in
-  `test/OskelSelfTest.java` (plain Java, run by CTest) instead of
+  `test/OskelSelfTest.java` (plain Java, run by the module check) instead of
   `test/unit/src`. The NetBeans-facing classes are thin and covered by the
   module build plus the headless startup.
 - **The MIME mapping is an annotation.** A hand-written resolver XML under
@@ -351,4 +361,4 @@ NETBEANS_HOME=/path/to/netbeans cmake -DROOT=. -DOSKEL=build/oskel \
 | `src/.../oskel.tmLanguage.json` | The grammar, copied from the VS Code extension. |
 | `src/.../resources/layer.xml` | Loader, kit, actions, options and grammar registration. |
 | `src/.../resources/code-templates/oskel.xml` | The code templates. |
-| `test/OskelSelfTest.java` | Plain-Java checks, run by CTest. |
+| `test/OskelSelfTest.java` | Plain-Java checks, run by the module check. |

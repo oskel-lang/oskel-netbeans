@@ -1,0 +1,5 @@
+# Every text file is LF, on every platform: the grammar is compared byte for
+# byte with oskel-vscode, and a CRLF checkout would differ from it.
+* text=auto eol=lf
+
+*.png binary
