@@ -1,6 +1,6 @@
 # Oskel for NetBeans
 
-Language support for the [Oskel](https://github.com/oskel-lang/Oskel)
+Language support for the [Oskel](https://github.com/yasmramos/Oskel)
 programming language (`.oskl`) in Apache
 NetBeans: the same syntax highlighting the VS Code extension has, plus the
 editor behaviour the language needs (indentation, auto-closing pairs, code

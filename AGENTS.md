@@ -1,6 +1,6 @@
 # AGENTS.md — working on the NetBeans module
 
-The language lives in [oskel-lang/Oskel](https://github.com/oskel-lang/Oskel)
+The language lives in [yasmramos/Oskel](https://github.com/yasmramos/Oskel)
 and the grammar's home is
 [oskel-lang/oskel-vscode](https://github.com/oskel-lang/oskel-vscode). This
 repository is the NetBeans half. The engine's `AGENTS.md` is the reference for

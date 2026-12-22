@@ -38,7 +38,7 @@ jobs:
       # both trees are inputs of the check rather than copies kept here.
       uses: actions/checkout@v4
       with:
-        repository: oskel-lang/Oskel
+        repository: yasmramos/Oskel
         ref: main
         path: engine
 
