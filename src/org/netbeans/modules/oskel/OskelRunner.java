@@ -34,6 +34,9 @@ public final class OskelRunner {
     /** The project manager, which runs a project the way its manifest says. */
     public static final String PROJECT_TOOL = "oskelp";
 
+    /** The variable {@code oskelp} reads to find the engine it drives. */
+    public static final String COMPILER_VARIABLE = "OSKEL";
+
     /** Exit code used when the process could not be started or did not answer. */
     public static final int START_FAILED = -1;
 
@@ -129,9 +132,9 @@ public final class OskelRunner {
     public static Result run(File compiler, File source, List<String> arguments) {
         List<String> command = new ArrayList<>(command(compiler, source));
         command.addAll(arguments);
-        ProcessBuilder builder = new ProcessBuilder(command);
-        builder.directory(workingDirectory(source));
-        builder.redirectErrorStream(true);
+        File dir = source.getAbsoluteFile().getParentFile();
+        ProcessBuilder builder = builder(command, OskelCompiler.executable(compiler, dir),
+                workingDirectory(source));
         Process process;
         try {
             process = builder.start();
@@ -164,8 +167,12 @@ public final class OskelRunner {
      * @throws IOException when the process cannot be started at all
      */
     public static Handle start(File compiler, File source, Consumer<String> sink) throws IOException {
-        Process process = builder(compiler, source).start();
-        Handle handle = new Handle(process, command(compiler, source), workingDirectory(source));
+        List<String> command = command(compiler, source);
+        File dir = source.getAbsoluteFile().getParentFile();
+        ProcessBuilder builder = builder(command, OskelCompiler.executable(compiler, dir),
+                workingDirectory(source));
+        Process process = builder.start();
+        Handle handle = new Handle(process, command, workingDirectory(source));
         Thread pump = new Thread(() -> pumpLines(process.getInputStream(), sink), "oskel-run-output");
         pump.setDaemon(true);
         pump.start();
@@ -188,9 +195,7 @@ public final class OskelRunner {
     public static Handle start(File compiler, File root, String subcommand, Consumer<String> sink)
             throws IOException {
         List<String> command = projectCommand(compiler, root, subcommand);
-        ProcessBuilder builder = new ProcessBuilder(command);
-        builder.directory(root);
-        builder.redirectErrorStream(true);
+        ProcessBuilder builder = builder(command, OskelCompiler.executable(compiler, root), root);
         Process process = builder.start();
         Handle handle = new Handle(process, command, root);
         Thread pump = new Thread(() -> pumpLines(process.getInputStream(), sink), "oskel-project-output");
@@ -247,13 +252,28 @@ public final class OskelRunner {
         }
     }
 
-    private static ProcessBuilder builder(File compiler, File source) {
-        ProcessBuilder builder = new ProcessBuilder(command(compiler, source));
-        File dir = workingDirectory(source);
+    /**
+     * A process for {@code command}, started in {@code dir} with the compiler
+     * named in its environment.
+     *
+     * <p>{@code oskelp} is a hosted image, so it cannot read its own
+     * {@code argv[0]} and finds {@code oskel} only through {@code $OSKEL},
+     * the directory that names it, or {@code PATH}. Pointing the variable at
+     * the compiler this run was configured with keeps a project build on the
+     * same installation. A value already exported wins, and a setting that
+     * names a command rather than an existing file is left to {@code PATH},
+     * because {@code oskelp} takes a non-empty variable as it stands.
+     */
+    private static ProcessBuilder builder(List<String> command, File compiler, File dir) {
+        ProcessBuilder builder = new ProcessBuilder(command);
         if (dir != null) {
             builder.directory(dir);
         }
         builder.redirectErrorStream(true);
+        String configured = builder.environment().get(COMPILER_VARIABLE);
+        if (compiler != null && compiler.isFile() && (configured == null || configured.isEmpty())) {
+            builder.environment().put(COMPILER_VARIABLE, compiler.getPath());
+        }
         return builder;
     }
 
