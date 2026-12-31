@@ -180,7 +180,9 @@ path, diagnostics and check-on-save](docs/options-panel.png)
   (a bare name is looked up on `PATH`, a relative path is resolved against the
   file's directory). With the compiler set and the server field empty, the
   server is taken from the compiler's directory — the release archives ship
-  `oskel`, `oskelc`, `oskelp`, `bindgen` and `oskel-lsp` side by side.
+  `oskel`, `oskelc`, `oskelp`, `bindgen` and `oskel-lsp` side by side. The
+  project actions hand that compiler to `oskelp` through `$OSKEL`, so a project
+  build uses the same installation even when neither binary is on `PATH`.
 
 ## Build
 
