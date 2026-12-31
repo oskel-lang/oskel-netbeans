@@ -8,7 +8,8 @@
 #   2. its `scopeName`/`fileTypes` still match what `@GrammarRegistration`
 #      publishes and what the extension mapping claims;
 #   3. the `MIME_TYPE` constant, the `@MIMEResolver.ExtensionRegistration` that
-#      maps `*.oskl` and the layer's `Editors/text/x-oskel` folder agree;
+#      maps `*.oskl` and the layer's `Editors/text/x-oskel` folder agree, and the
+#      icon is the 16x16 the platform draws at its natural size;
 #   4. every code template expands to code the real compiler accepts (the
 #      analogue of `check_vscode_snippets.cmake`), and every VS Code snippet has
 #      a template, so neither editor loses a construct;
@@ -253,6 +254,19 @@ if(EXISTS "${run_action}" AND EXISTS "${runner}")
   if(NOT project_text MATCHES "<code-name-base>org\\.openide\\.io</code-name-base>")
     list(APPEND problems "  the module does not declare the org.openide.io dependency")
   endif()
+endif()
+
+# --- 3b. The icon is the size NetBeans draws ---------------------------------
+# NetBeans draws an `iconBase` icon at its natural size -- the project tree, the
+# editor tabs, the menus and the Options dialog all use the file as it is -- so a
+# larger PNG is not scaled down, it is drawn that big everywhere. Bytes 16..24 of
+# a PNG are the IHDR width and height.
+file(READ "${module}/src/org/netbeans/modules/oskel/oskel.png" icon_hex HEX)
+string(SUBSTRING "${icon_hex}" 32 16 icon_ihdr)
+if(NOT icon_ihdr STREQUAL "0000001000000010")
+  list(APPEND problems
+    "  oskel.png is not 16x16 (IHDR width/height ${icon_ihdr}); regenerate it"
+    "  with the engine's assets/make-icons.py --only netbeans")
 endif()
 
 # --- 4. The code templates compile -----------------------------------------
