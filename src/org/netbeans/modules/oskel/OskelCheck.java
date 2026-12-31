@@ -72,8 +72,10 @@ public final class OskelCheck implements OnSaveTask.Factory {
     /**
      * Checks {@code document} on a background thread and applies the result.
      *
-     * @param interactive when true the outcome is also reported in the status
-     *        bar, and a compiler that cannot be started opens a dialog
+     * @param interactive when true a compiler that cannot be started also opens
+     *        a dialog, and the outcome of a check that ran is reported in the
+     *        status bar; a compiler that cannot be started is reported there
+     *        either way
      */
     public static void checkDocument(Document document, boolean interactive) {
         if (document == null) {
@@ -110,8 +112,11 @@ public final class OskelCheck implements OnSaveTask.Factory {
         if (!result.started()) {
             clear(document);
             String message = OskelDiagnostics.messageForFailure(result.getOutput(), result.getExitCode());
+            // Silence here would read as "no problems", so a compiler that
+            // cannot be started is always reported; only the dialog waits for
+            // the user to ask for the check.
+            StatusDisplayer.getDefault().setStatusText("Oskel: " + message);
             if (interactive) {
-                StatusDisplayer.getDefault().setStatusText("Oskel: " + message);
                 DialogDisplayer.getDefault().notifyLater(new NotifyDescriptor.Message(
                         "The Oskel check could not run.\n" + message,
                         NotifyDescriptor.WARNING_MESSAGE));
