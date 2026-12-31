@@ -23,8 +23,10 @@ and `oskel-lsp` for the language features.
   over a closer that is already there, and wrapping a selection when a pair is
   typed over it (typing it again removes the pair). Enter keeps the current
   indentation and indents one level after a line that ends with an unclosed
-  `{`, `(` or `[` — one level is the editor's own indent width, two spaces by
-  default, the width `oskel fmt` writes, not a fixed four — splits an
+  `{`, `(` or `[`. One level is the editor's own indent width — four spaces by
+  default, as `preferences.xml` declares, and changeable in `Tools → Options →
+  Editor → Formatting` — not a number of its own; the engine's `oskel fmt`
+  writes two, so Format narrows a file that Enter indented. Enter also splits an
   auto-closed pair onto three lines with the caret on the indented middle one,
   and continues a block comment with a ` * ` under the opener — the rules the
   VS Code extension declares in `language-configuration.json`, minus the ones
