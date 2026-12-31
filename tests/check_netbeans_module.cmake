@@ -497,6 +497,47 @@ if(EXISTS "${preferences}" AND EXISTS "${indentation}" AND EXISTS "${interceptor
   endif()
 endif()
 
+# --- 4g. A check that could not run says so --------------------------------
+# On save the module publishes annotations and nothing else, so a compiler that
+# cannot be started used to leave the editor clean -- indistinguishable from a
+# file that compiled. The status text now goes up before the interactive
+# branch, which is the only thing the on-save path does not take.
+set(check "${module}/src/org/netbeans/modules/oskel/OskelCheck.java")
+if(NOT EXISTS "${check}")
+  list(APPEND problems "  OskelCheck.java is missing")
+else()
+  file(READ "${check}" check_text)
+  string(FIND "${check_text}" "if (!result.started()) {" failure_branch)
+  if(failure_branch LESS 0)
+    list(APPEND problems
+      "  OskelCheck no longer has a branch for a compiler that cannot start")
+  else()
+    string(LENGTH "${check_text}" check_length)
+    math(EXPR rest_length "${check_length} - ${failure_branch}")
+    string(SUBSTRING "${check_text}" ${failure_branch} ${rest_length} failure_rest)
+    # The branch ends at its own return, so the window is exactly what the
+    # on-save path runs when the compiler did not start.
+    string(FIND "${failure_rest}" "return;" failure_end)
+    if(failure_end LESS 0)
+      list(APPEND problems
+        "  the branch for a compiler that cannot start never returns")
+    else()
+      string(SUBSTRING "${failure_rest}" 0 ${failure_end} failure_text)
+      string(FIND "${failure_text}" "setStatusText" status_text)
+      string(FIND "${failure_text}" "if (interactive)" interactive_branch)
+      if(status_text LESS 0)
+        list(APPEND problems
+          "  a check that cannot start leaves the status bar empty, so a silent"
+          "  editor reads as a file that compiled")
+      elseif(NOT interactive_branch LESS 0 AND status_text GREATER interactive_branch)
+        list(APPEND problems
+          "  a check that cannot start reports it only when the user asked for"
+          "  the check, so the on-save one stays silent")
+      endif()
+    endif()
+  endif()
+endif()
+
 # --- 5. The module's own logic, against the real compiler -------------------
 find_program(OSKEL_JAVAC NAMES javac)
 find_program(OSKEL_JAVA NAMES java)

@@ -130,7 +130,10 @@ and `oskel-lsp` for the language features.
   that is actually going. `Shift-F6` alone belongs to the project system's own
   "Run File", which is why this one carries `Alt` as well.
 - **Tools → Oskel → Check File** runs the check without saving, and
-  **Clear Diagnostics** removes the annotations.
+  **Clear Diagnostics** removes the annotations. A check that cannot start — a
+  compiler path that points nowhere, a file that is not executable — says so in
+  the status bar even when the on-save check is the one that ran, so a quiet
+  editor means the file really compiled.
 - **Tools → Options → Oskel** sets the compiler and language server paths and
   whether the check runs at all and on save.
 
