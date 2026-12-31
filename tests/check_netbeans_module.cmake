@@ -451,6 +451,52 @@ else()
   endif()
 endif()
 
+# --- 4f. Enter indents by the width the editor declares ---------------------
+# The language is written with two spaces everywhere: the VS Code extension's
+# tabSize, `oskel fmt` and this module's own preferences. The step Enter added
+# used to be a constant of its own, four spaces, so the key and the formatter
+# disagreed and a closer under a two-space body lost a single space. The width
+# now comes from the mime's preferences, and the fallback the class uses when
+# no preferences are reachable has to name the same number.
+set(preferences "${module}/src/org/netbeans/modules/oskel/resources/preferences.xml")
+set(indentation "${module}/src/org/netbeans/modules/oskel/OskelIndentation.java")
+set(interceptor "${module}/src/org/netbeans/modules/oskel/OskelTypedBreakInterceptor.java")
+foreach(required "${preferences}" "${indentation}" "${interceptor}")
+  if(NOT EXISTS "${required}")
+    list(APPEND problems "  the indent step is missing ${required}")
+  endif()
+endforeach()
+if(EXISTS "${preferences}" AND EXISTS "${indentation}" AND EXISTS "${interceptor}")
+  file(READ "${preferences}" preferences_text)
+  string(REGEX MATCH "name=\"indent-shift-width\"[^>]*>[ \t]*<value>([0-9]+)</value>"
+    declared "${preferences_text}")
+  if(declared STREQUAL "")
+    list(APPEND problems
+      "  preferences.xml declares no indent-shift-width, so the editor has no"
+      "  width to give Enter")
+  else()
+    set(declared_width "${CMAKE_MATCH_1}")
+    file(READ "${indentation}" indentation_text)
+    string(REGEX MATCH "DEFAULT_UNIT = \"( *)\"" fallback "${indentation_text}")
+    if(fallback STREQUAL "")
+      list(APPEND problems "  OskelIndentation declares no DEFAULT_UNIT of spaces")
+    else()
+      string(LENGTH "${CMAKE_MATCH_1}" fallback_width)
+      if(NOT "${fallback_width}" STREQUAL "${declared_width}")
+        list(APPEND problems
+          "  the indent step Enter falls back to is ${fallback_width} spaces but"
+          "  preferences.xml declares ${declared_width}, so the key and the"
+          "  formatter disagree")
+      endif()
+    endif()
+    file(READ "${interceptor}" interceptor_text)
+    if(NOT interceptor_text MATCHES "SimpleValueNames.INDENT_SHIFT_WIDTH")
+      list(APPEND problems
+        "  the Enter key ignores the indent width Options -> Editor declares")
+    endif()
+  endif()
+endif()
+
 # --- 5. The module's own logic, against the real compiler -------------------
 find_program(OSKEL_JAVAC NAMES javac)
 find_program(OSKEL_JAVA NAMES java)

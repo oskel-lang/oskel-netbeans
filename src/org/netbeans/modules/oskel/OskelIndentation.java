@@ -10,6 +10,10 @@ package org.netbeans.modules.oskel;
  * and its closer splits them onto three lines, which is what the auto-closing
  * pair in {@link OskelPairing} leaves the caret inside.
  *
+ * <p>One level is the editor's own indent width -- two spaces for this
+ * language, the width {@code oskel fmt} writes -- and not the indentation the
+ * line happens to carry; {@link #unitFor} is where that width enters.
+ *
  * <p>A double quote is not an indent trigger even though {@link OskelPairing}
  * pairs it: a string that continues onto the next line is a concatenation, not a
  * nested block.
@@ -21,8 +25,16 @@ package org.netbeans.modules.oskel;
  */
 public final class OskelIndentation {
 
-    /** The unit used when the line does not show one. */
-    public static final String DEFAULT_UNIT = "    ";
+    /**
+     * The unit used when the editor's own indent width is not known: two
+     * spaces, the width the language is written in everywhere else -- the VS
+     * Code extension's {@code tabSize}, the module's own preferences and
+     * {@code oskel fmt}.
+     */
+    public static final String DEFAULT_UNIT = "  ";
+
+    /** The width of {@link #DEFAULT_UNIT}, in spaces. */
+    public static final int DEFAULT_WIDTH = DEFAULT_UNIT.length();
 
     private OskelIndentation() {
     }
@@ -88,9 +100,23 @@ public final class OskelIndentation {
         return new Indent(text, text.length());
     }
 
-    /** The unit the line before the caret is indented with. */
-    public static String unitFor(String before) {
-        return leadingWhitespace(before).indexOf('\t') >= 0 ? "\t" : DEFAULT_UNIT;
+    /**
+     * The unit Enter adds for one level: the editor's own indent width, in
+     * spaces, unless the line is indented with tabs, which it then continues.
+     *
+     * <p>The width is the one Options -&gt; Editor -&gt; Formatting declares for
+     * the mime type -- two spaces for this language -- and not the indentation
+     * the line already carries: a body indented by hand with four spaces still
+     * gets one level of the configured width.
+     *
+     * @param before the text from the start of the line to the caret
+     * @param width the editor's indent width, in spaces
+     */
+    public static String unitFor(String before, int width) {
+        if (leadingWhitespace(before).indexOf('\t') >= 0) {
+            return "\t";
+        }
+        return " ".repeat(Math.max(width, 1));
     }
 
     /** Whether {@code line} opens a block comment it does not close. */
@@ -112,13 +138,18 @@ public final class OskelIndentation {
         }
     }
 
+    /**
+     * {@code base} without one level of indentation. A line indented by hand
+     * with more or fewer spaces than the unit still loses the unit's width, so
+     * the closer under an unclosed brace lands where the opener's line starts.
+     */
     private static String dedent(String base, String unit) {
-        if (unit.length() > 0 && base.endsWith(unit)) {
-            return base.substring(0, base.length() - unit.length());
+        int end = base.length();
+        int limit = Math.max(base.length() - unit.length(), 0);
+        while (end > limit && (base.charAt(end - 1) == ' ' || base.charAt(end - 1) == '\t')) {
+            end--;
         }
-        return base.length() > 0 && base.charAt(base.length() - 1) == ' '
-                ? base.substring(0, base.length() - 1)
-                : base;
+        return base.substring(0, end);
     }
 
     private static String leadingWhitespace(String text) {
