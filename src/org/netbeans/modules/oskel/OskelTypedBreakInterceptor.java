@@ -1,9 +1,12 @@
 package org.netbeans.modules.oskel;
 
+import java.util.prefs.Preferences;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.Document;
+import org.netbeans.api.editor.mimelookup.MimeLookup;
 import org.netbeans.api.editor.mimelookup.MimePath;
 import org.netbeans.api.editor.mimelookup.MimeRegistration;
+import org.netbeans.api.editor.settings.SimpleValueNames;
 import org.netbeans.spi.editor.typinghooks.TypedBreakInterceptor;
 
 /**
@@ -11,7 +14,8 @@ import org.netbeans.spi.editor.typinghooks.TypedBreakInterceptor;
  * unclosed bracket and splits a bracket pair onto three lines.
  *
  * <p>The decision is in {@link OskelIndentation}; this class only reads the line
- * and replaces the typed newline, so the rules stay unit-testable.
+ * and the editor's indent width and replaces the typed newline, so the rules
+ * stay unit-testable.
  */
 public final class OskelTypedBreakInterceptor implements TypedBreakInterceptor {
 
@@ -20,8 +24,14 @@ public final class OskelTypedBreakInterceptor implements TypedBreakInterceptor {
 
         @Override
         public TypedBreakInterceptor createTypedBreakInterceptor(MimePath mimePath) {
-            return new OskelTypedBreakInterceptor();
+            return new OskelTypedBreakInterceptor(mimePath);
         }
+    }
+
+    private final MimePath mimePath;
+
+    OskelTypedBreakInterceptor(MimePath mimePath) {
+        this.mimePath = mimePath;
     }
 
     @Override
@@ -36,8 +46,22 @@ public final class OskelTypedBreakInterceptor implements TypedBreakInterceptor {
         String before = lineBefore(document, offset);
         String after = lineAfter(document, offset);
         OskelIndentation.Indent indent = OskelIndentation.onEnter(
-                previousLine(document, offset), before, after, OskelIndentation.unitFor(before));
+                previousLine(document, offset), before, after,
+                OskelIndentation.unitFor(before, indentWidth()));
         context.setText(indent.getText(), 0, indent.getCaretOffset());
+    }
+
+    /**
+     * The indent width Options -&gt; Editor declares for this mime type. It is
+     * read on every key press, not cached, because the user can change it while
+     * a document is open.
+     */
+    private int indentWidth() {
+        Preferences preferences = MimeLookup.getLookup(mimePath).lookup(Preferences.class);
+        if (preferences == null) {
+            return OskelIndentation.DEFAULT_WIDTH;
+        }
+        return preferences.getInt(SimpleValueNames.INDENT_SHIFT_WIDTH, OskelIndentation.DEFAULT_WIDTH);
     }
 
     @Override

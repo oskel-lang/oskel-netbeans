@@ -192,10 +192,11 @@ public final class OskelSelfTest {
     }
 
     private static void indentation() {
-        String unit = "    ";
-        checkIndent(OskelIndentation.onEnter("    let x = {", "", unit), "\n        ", "an unclosed brace indents one level");
-        checkIndent(OskelIndentation.onEnter("    foo() {", "}", unit), "\n        \n    ", "a pair splits onto three lines");
-        checkIndent(OskelIndentation.onEnter("        ", "}", unit), "\n    ", "a line before a closer is dedented");
+        String unit = OskelIndentation.DEFAULT_UNIT;
+        checkIndent(OskelIndentation.onEnter("    let x = {", "", unit), "\n      ", "an unclosed brace indents one level");
+        checkIndent(OskelIndentation.onEnter("    foo() {", "}", unit), "\n      \n    ", "a pair splits onto three lines");
+        checkIndent(OskelIndentation.onEnter("        ", "}", unit), "\n      ", "a line before a closer is dedented");
+        checkIndent(OskelIndentation.onEnter("  ", "}", unit), "\n", "a body one level deep loses its whole level");
         checkIndent(OskelIndentation.onEnter("    x", "", unit), "\n    ", "an ordinary line keeps its indent");
         checkIndent(OskelIndentation.onEnter("", "", unit), "\n", "an empty line stays empty");
         checkIndent(OskelIndentation.onEnter("\tfoo(", "", "\t"), "\n\t\t", "a tab-indented file indents with a tab");
@@ -207,10 +208,15 @@ public final class OskelSelfTest {
         checkIndent(OskelIndentation.onEnter("    /* note */", "", unit), "\n    ", "a closed comment does not continue");
         checkIndent(OskelIndentation.onEnter("x /* a */ y", "", unit), "\n", "a comment in the middle of a line does not continue");
         checkIndent(OskelIndentation.onEnter("     * note", "", unit), "\n     ", "a star line keeps its alignment");
-        check(OskelIndentation.unitFor("\tx") == "\t", "the unit follows a tab-indented line");
-        check(OskelIndentation.unitFor("    x") == "    ", "the unit follows a space-indented line");
+        check(OskelIndentation.unitFor("\tx", OskelIndentation.DEFAULT_WIDTH).equals("\t"),
+                "the unit follows a tab-indented line");
+        check(OskelIndentation.unitFor("    x", OskelIndentation.DEFAULT_WIDTH).equals(unit),
+                "the unit is the language's two spaces, not the four the line carries");
+        check(OskelIndentation.unitFor("    x", 4).equals("    "), "the unit follows a four-space configuration");
+        check(OskelIndentation.unitFor("", 0).equals(" "), "a width of zero still indents one space");
+        check(OskelIndentation.DEFAULT_WIDTH == 2, "the fallback width is the two spaces the language uses");
         OskelIndentation.Indent split = OskelIndentation.onEnter("    foo() {", "}", unit);
-        check(split.getCaretOffset() == 9, "the caret lands on the indented middle line");
+        check(split.getCaretOffset() == 7, "the caret lands on the indented middle line");
     }
 
     private static void comments() {

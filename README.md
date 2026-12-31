@@ -22,12 +22,13 @@ and `oskel-lsp` for the language features.
 - **Editor behaviour**: auto-closing for `()`, `[]`, `{}` and `""`, typing
   over a closer that is already there, and wrapping a selection when a pair is
   typed over it (typing it again removes the pair). Enter keeps the current
-  indentation,
-  indents one level after a line that ends with an unclosed `{`, `(` or `[`,
-  splits an auto-closed pair onto three lines with the caret on the indented
-  middle one, and continues a block comment with a ` * ` under the opener — the
-  rules the VS Code extension declares in `language-configuration.json`, minus
-  the ones that need a language server.
+  indentation and indents one level after a line that ends with an unclosed
+  `{`, `(` or `[` — one level is the editor's own indent width, two spaces by
+  default, the width `oskel fmt` writes, not a fixed four — splits an
+  auto-closed pair onto three lines with the caret on the indented middle one,
+  and continues a block comment with a ` * ` under the opener — the rules the
+  VS Code extension declares in `language-configuration.json`, minus the ones
+  that need a language server.
 - **Oskel projects**: a directory with an `oskel.toml` opens as a project, not
   as a plain folder, so the Projects window gives it Build, Run, Clean and Test
   and each one is `oskelp`'s own command run in the project directory. The
