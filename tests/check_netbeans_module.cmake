@@ -90,13 +90,19 @@ file(READ "${layer}" layer_text)
 if(mime)
   # The extension mapping is the annotation: a hand-written resolver XML under
   # `Services/MIMEResolver` is ignored by the platform ("Ineffective
-  # registration ... use @MIMEResolver.Registration", bug #191777).
+  # registration ... use @MIMEResolver.Registration", bug #191777). The platform
+  # compares extensions case-sensitively (`MIMEResolverImpl.CASE_INSENSITIVE` is
+  # only true on VMS), so every spelling a file name is realistically given is
+  # declared: without them `Main.Oskl` stays `content/unknown` and never reaches
+  # the data object.
   if(NOT dataobject_java_text MATCHES "@MIMEResolver\\.ExtensionRegistration")
     list(APPEND problems "  OskelDataObject has no @MIMEResolver.ExtensionRegistration")
   endif()
-  if(NOT dataobject_java_text MATCHES "extension = \\{\"oskl\"\\}")
-    list(APPEND problems "  the MIME resolver does not map *.oskl to '${mime}'")
-  endif()
+  foreach(spelling oskl Oskl OSKL)
+    if(NOT dataobject_java_text MATCHES "extension = \\{[^}]*\"${spelling}\"")
+      list(APPEND problems "  the MIME resolver does not map *.${spelling} to '${mime}'")
+    endif()
+  endforeach()
   string(REPLACE "/" ";" mime_parts "${mime}")
   list(LENGTH mime_parts mime_part_count)
   if(NOT mime_part_count EQUAL 2)

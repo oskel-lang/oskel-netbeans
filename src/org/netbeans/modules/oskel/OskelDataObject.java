@@ -26,11 +26,16 @@ import org.openide.windows.TopComponent;
  * {@code Services/MIMEResolver} is ignored by the platform now ("Ineffective
  * registration ... use @MIMEResolver.Registration", bug #191777), which is why
  * the mapping is an annotation.
+ *
+ * <p>The extension list names three spellings of the same extension because the
+ * platform matches extensions case-sensitively (its declarative resolver
+ * lowercases the extension only on VMS), and {@code Main.Oskl} would otherwise
+ * stay {@code content/unknown} and never reach this class.
  */
 @MIMEResolver.ExtensionRegistration(
         displayName = "#LBL_Oskel_LOADER",
         mimeType = OskelDataObject.MIME_TYPE,
-        extension = {"oskl"},
+        extension = {"oskl", "Oskl", "OSKL"},
         position = 21000)
 @DataObject.Registration(
         mimeType = OskelDataObject.MIME_TYPE,
