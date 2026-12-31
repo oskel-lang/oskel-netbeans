@@ -253,8 +253,9 @@ What it checks:
   when the language grows a word, edit that file and copy it here — there is one
   grammar, not two;
 - the grammar's `scopeName`/`fileTypes`, the `MIME_TYPE` constant in
-  `OskelDataObject`, the `@MIMEResolver.ExtensionRegistration` that maps
-  `*.oskl` and the layer's `Editors/text/x-oskel` folder all agree;
+  `OskelDataObject`, the `@MIMEResolver.ExtensionRegistration` that maps `*.oskl`
+  (in three spellings, because the platform matches extensions
+  case-sensitively) and the layer's `Editors/text/x-oskel` folder all agree;
 - every code template, expanded the way the editor expands it, compiles with the
   real `oskel -c`, and every VS Code snippet has a template (both directions, so
   neither editor silently loses a construct);
@@ -340,7 +341,10 @@ NETBEANS_HOME=/path/to/netbeans cmake -DROOT=. -DOSKEL=build/oskel \
 - **The MIME mapping is an annotation.** A hand-written resolver XML under
   `Services/MIMEResolver` is ignored by current platforms ("Ineffective
   registration ... use @MIMEResolver.Registration", bug #191777), so `*.oskl`
-  is mapped with `@MIMEResolver.ExtensionRegistration` on the data object.
+  is mapped with `@MIMEResolver.ExtensionRegistration` on the data object. The
+  platform compares extensions case-sensitively, so the annotation declares
+  `oskl`, `Oskl` and `OSKL`: a file saved as `Main.Oskl` is `content/unknown`
+  otherwise and the IDE opens it as plain text.
 - The module keeps the per-instance `DataObject`/`EditorKit` shape the platform
   expects; it registers a `MultiView` source editor so a future form or preview
   view can be added without moving the file type.
