@@ -10,8 +10,8 @@ package org.netbeans.modules.oskel;
  * and its closer splits them onto three lines, which is what the auto-closing
  * pair in {@link OskelPairing} leaves the caret inside.
  *
- * <p>One level is the editor's own indent width -- two spaces for this
- * language, the width {@code oskel fmt} writes -- and not the indentation the
+ * <p>One level is the editor's own indent width -- four spaces by default, as
+ * the module's {@code preferences.xml} declares -- and not the indentation the
  * line happens to carry; {@link #unitFor} is where that width enters.
  *
  * <p>A double quote is not an indent trigger even though {@link OskelPairing}
@@ -26,12 +26,13 @@ package org.netbeans.modules.oskel;
 public final class OskelIndentation {
 
     /**
-     * The unit used when the editor's own indent width is not known: two
-     * spaces, the width the language is written in everywhere else -- the VS
-     * Code extension's {@code tabSize}, the module's own preferences and
-     * {@code oskel fmt}.
+     * The unit used when the editor's own indent width is not known: four
+     * spaces, the width the module's {@code preferences.xml} declares for
+     * {@code indent-shift-width} and {@code spaces-per-tab}. The engine's
+     * {@code oskel fmt} writes two, so a file it reformats comes back narrower
+     * than Enter leaves it.
      */
-    public static final String DEFAULT_UNIT = "  ";
+    public static final String DEFAULT_UNIT = "    ";
 
     /** The width of {@link #DEFAULT_UNIT}, in spaces. */
     public static final int DEFAULT_WIDTH = DEFAULT_UNIT.length();
@@ -105,9 +106,9 @@ public final class OskelIndentation {
      * spaces, unless the line is indented with tabs, which it then continues.
      *
      * <p>The width is the one Options -&gt; Editor -&gt; Formatting declares for
-     * the mime type -- two spaces for this language -- and not the indentation
-     * the line already carries: a body indented by hand with four spaces still
-     * gets one level of the configured width.
+     * the mime type -- four spaces by default -- and not the indentation the
+     * line already carries: a body indented by hand with two spaces still gets
+     * one level of the configured width.
      *
      * @param before the text from the start of the line to the caret
      * @param width the editor's indent width, in spaces
