@@ -347,6 +347,10 @@ NETBEANS_HOME=/path/to/netbeans cmake -DROOT=. -DOSKEL=build/oskel \
   platform compares extensions case-sensitively, so the annotation declares
   `oskl`, `Oskl` and `OSKL`: a file saved as `Main.Oskl` is `content/unknown`
   otherwise and the IDE opens it as plain text.
+- **The icon is the 16 px render.** NetBeans draws an `iconBase` icon at its
+  natural size, so `assets/make-icons.py --only netbeans` hands the module the
+  16 px PNG; a larger one is not scaled down, it is drawn that big in the tree,
+  the tabs, the menus and the Options dialog.
 - The module keeps the per-instance `DataObject`/`EditorKit` shape the platform
   expects; it registers a `MultiView` source editor so a future form or preview
   view can be added without moving the file type.
