@@ -17,6 +17,15 @@ import java.util.Map;
  */
 public final class OskelUiDesign {
 
+    /**
+     * One level of the generated program: four spaces, the width the editor
+     * declares and the width {@code oskel fmt} writes per brace level. The
+     * formatter indents braces only, so it pulls the elements of a container
+     * call back to their brace level; the scaffold still nests them, because a
+     * person reads and edits what it exports.
+     */
+    private static final String UNIT = "    ";
+
     /** One widget: its kind, the label a leaf shows and its children. */
     public static final class Widget {
 
@@ -317,26 +326,26 @@ public final class OskelUiDesign {
             out.append(");\n");
         }
         out.append("\nfn content(): any {\n");
-        out.append("  return ").append(expression(root, "  ", names)).append(";\n");
+        out.append(UNIT).append("return ").append(expression(root, UNIT, names)).append(";\n");
         out.append("}\n\n");
         out.append("root = content();\n");
         if (!names.isEmpty()) {
             out.append("_ = ui.effect(() => {\n");
-            out.append("  root.children = content().children;\n");
-            out.append("  ui.layout(root, WIDTH, HEIGHT);\n");
+            out.append(UNIT).append("root.children = content().children;\n");
+            out.append(UNIT).append("ui.layout(root, WIDTH, HEIGHT);\n");
             out.append("});\n\n");
         } else {
             out.append("ui.layout(root, WIDTH, HEIGHT);\n\n");
         }
         out.append("let argv = args();\n");
         out.append("if (len(argv) > 0 && argv[0] == \"--dump\") {\n");
-        out.append("  print(json.stringify({\n");
-        out.append("    \"width\": WIDTH,\n");
-        out.append("    \"height\": HEIGHT,\n");
-        out.append("    \"background\": theme.background,\n");
-        out.append("    \"commands\": ui.commands(root),\n");
-        out.append("    \"tree\": ui.describe(root),\n");
-        out.append("  }));\n");
+        out.append(UNIT).append("print(json.stringify({\n");
+        out.append(UNIT).append(UNIT).append("\"width\": WIDTH,\n");
+        out.append(UNIT).append(UNIT).append("\"height\": HEIGHT,\n");
+        out.append(UNIT).append(UNIT).append("\"background\": theme.background,\n");
+        out.append(UNIT).append(UNIT).append("\"commands\": ui.commands(root),\n");
+        out.append(UNIT).append(UNIT).append("\"tree\": ui.describe(root),\n");
+        out.append(UNIT).append("}));\n");
         out.append("}\n");
         return out.toString();
     }
@@ -429,7 +438,7 @@ public final class OskelUiDesign {
             return head + "])";
         }
         StringBuilder out = new StringBuilder(head).append('\n');
-        String inner = indent + "  ";
+        String inner = indent + UNIT;
         for (Widget child : children) {
             out.append(inner).append(expression(child, inner, names)).append(",\n");
         }
@@ -438,7 +447,7 @@ public final class OskelUiDesign {
 
     private static String singleChild(String head, Widget widget, String indent,
             Map<Widget, String> names) {
-        String inner = indent + "  ";
+        String inner = indent + UNIT;
         String child = widget.getChildren().isEmpty()
                 ? "ui.Spacer(0)"
                 : expression(widget.getChildren().get(0), inner, names);

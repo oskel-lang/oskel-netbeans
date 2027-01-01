@@ -537,6 +537,10 @@ public final class OskelSelfTest {
         check(source.contains("_ = ui.effect(() => {"), "a change rebuilds the tree");
         check(source.contains("root.children = content().children;"),
                 "the effect replaces the root's children");
+        check(source.contains("\n    return ui.Column("),
+                "the program indents four spaces, the width the editor declares");
+        check(source.contains("\n        ui.Text("),
+                "a container's children are indented one more level");
 
         File dir = Files.createTempDirectory("oskel-design").toFile();
         File file = new File(dir, "design.oskl");
