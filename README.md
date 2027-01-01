@@ -25,8 +25,8 @@ and `oskel-lsp` for the language features.
   indentation and indents one level after a line that ends with an unclosed
   `{`, `(` or `[`. One level is the editor's own indent width — four spaces by
   default, as `preferences.xml` declares, and changeable in `Tools → Options →
-  Editor → Formatting` — not a number of its own; the engine's `oskel fmt`
-  writes two, so Format narrows a file that Enter indented. Enter also splits an
+  Editor → Formatting` — not a number of its own, and `oskel fmt` indents four
+  spaces per brace level as well, so Format and Enter agree. Enter also splits an
   auto-closed pair onto three lines with the caret on the indented middle one,
   and continues a block comment with a ` * ` under the opener — the rules the
   VS Code extension declares in `language-configuration.json`, minus the ones
